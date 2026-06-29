@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self Restaurant – Quản lý Order</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #5e5e5e;
+    --surface: #080808;
+    --surface2: #030303;
+    --border: #2e2e2e;
+    --accent: #f97316;
+    --accent2: #fb923c;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --blue: #3b82f6;
+    --text: #f1f1f1;
+    --muted: #888;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── LOGIN ── */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 30% 50%, #fd8941 0%, #666666 60%);
+  }
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 380px;
+    text-align: center;
+  }
+  .login-logo { font-size: 2.4rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .login-sub { color: var(--muted); font-size: .85rem; margin-bottom: 32px; }
+  .table-selector { display: none; margin-bottom: 20px; }
+  .table-selector.show { display: block; }
+  .table-selector label { font-size: .82rem; color: var(--muted); margin-bottom: 8px; display: block; text-align: left; }
+  .table-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .table-pill {
+    padding: 10px 4px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); cursor: pointer; font-size: .82rem; font-weight: 600;
+    color: var(--muted); text-align: center; transition: .2s;
+  }
+  .table-pill:hover, .table-pill.active { background: #1f1007; border-color: var(--accent); color: var(--accent); }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .role-btn {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 8px;
+    cursor: pointer;
+    transition: .2s;
+    color: var(--text);
+    font-size: .78rem;
+    font-family: inherit;
+  }
+  .role-btn .icon { font-size: 1.6rem; display: block; margin-bottom: 4px; }
+  .role-btn:hover, .role-btn.active { border-color: var(--accent); background: #1f1007; color: var(--accent); }
+  .login-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 10px;
+    background: var(--accent); color: #fff; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: .2s;
+  }
+  .login-btn:hover { background: var(--accent2); }
+
+  /* ── SHELL ── */
+  #app { display: none; height: 100vh; overflow: hidden; flex-direction: column; }
+  #app.show { display: flex; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .topbar-logo { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+  .topbar-role {
+    background: #1f1007; border: 1px solid var(--accent);
+    color: var(--accent); font-size: .75rem; padding: 3px 10px; border-radius: 99px;
+  }
+  .topbar-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .logout-btn {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted); padding: 6px 12px; cursor: pointer; font-size: .82rem; font-family: inherit;
+  }
+  .logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .nav-tabs {
+    display: flex; gap: 4px; background: var(--surface);
+    border-bottom: 1px solid var(--border); padding: 0 24px;
+  }
+  .nav-tab {
+    padding: 12px 18px; cursor: pointer; font-size: .88rem; font-weight: 500;
+    color: var(--muted); border-bottom: 2px solid transparent;
+    transition: .2s; white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .main-content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  .page { display: none; }
+  .page.show { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* ── MENU GRID (Đã tối ưu chống vỡ Layout) ── */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .section-title { font-size: 1.2rem; font-weight: 700; }
+  .search-bar {
+    width: 260px; padding: 9px 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-family: inherit; font-size: .88rem; outline: none;
+  }
+  .search-bar:focus { border-color: var(--accent); }
+  .cat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .cat-pill {
+    padding: 6px 14px; border-radius: 99px; font-size: .82rem;
+    border: 1px solid var(--border); background: var(--surface2);
+    cursor: pointer; transition: .2s; color: var(--muted);
+  }
+  .cat-pill:hover, .cat-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  
+  .menu-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: .2s;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .menu-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .menu-card.out-of-stock { opacity: .5; pointer-events: none; }
+  
+  .menu-img {
+    width: 100%; height: 120px; object-fit: cover;
+    background: linear-gradient(135deg, #1f1007, #2a1510);
+    display: flex; align-items: center; justify-content: center; font-size: 3rem; 
+  }
+  .menu-body { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+  
+  .menu-name { 
+    font-weight: 700; font-size: .95rem; margin-bottom: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
+  }
+  .menu-desc {
+    font-size: 0.75rem; color: var(--muted); margin-bottom: 12px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; 
+    flex: 1;
+  }
+  
+  .menu-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .menu-price { font-weight: 700; color: var(--accent); font-size: .95rem; }
+  .badge-avail {
+    font-size: .68rem; padding: 2px 8px; border-radius: 99px;
+    background: #0d2e1a; color: var(--green); border: 1px solid #1a4a2a;
+  }
+  .badge-out {
+    font-size: .68rem; padding: 2px 8px; border-radius: 99px;
+    background: #2e0d0d; color: var(--red); border: 1px solid #4a1a1a;
+  }
+  .menu-card .out-label {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--red); color: #fff; font-size: .7rem; padding: 2px 8px; border-radius: 99px;
+  }
+
+  /* ── CART ── */
+  .layout-2col { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+  .cart-list { list-style: none; }
+  .cart-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .cart-item-icon { font-size: 1.8rem; min-width: 44px; text-align: center; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-weight: 600; font-size: .9rem; }
+  .cart-item-note { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+  .qty-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .qty-num { min-width: 20px; text-align: center; font-weight: 600; }
+  .cart-item-price { font-weight: 700; color: var(--accent); min-width: 80px; text-align: right; }
+  .cart-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; }
+  .cart-remove:hover { color: var(--red); }
+  .cart-summary { background: var(--surface2); border-radius: var(--radius); padding: 20px; position: sticky; top: 0; }
+  .summary-row { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 10px; color: var(--muted); }
+  .summary-row.total { font-size: 1.1rem; font-weight: 700; color: var(--text); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 4px; }
+  .btn-primary {
+    width: 100%; padding: 14px; background: var(--accent); color: #fff;
+    border: none; border-radius: 10px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: .2s; margin-top: 12px;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+
+  /* ── ORDER STATUS ── */
+  .order-status-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 12px;
+  }
+  .order-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .order-id { font-weight: 700; font-size: 1rem; }
+  .status-badge {
+    padding: 4px 12px; border-radius: 99px; font-size: .78rem; font-weight: 600;
+  }
+  .status-pending { background: #4b3a00; color: var(--yellow); border: 1px solid #4a3800; }
+  .status-cooking { background: #002643; color: var(--blue); border: 1px solid #003a5a; }
+  .status-ready { background: #0d2e1a; color: var(--green); border: 1px solid #1a4a2a; }
+  .status-completed { background: #555555; color: var(--muted); border: 1px solid var(--border); }
+  .status-canceled { background: #2e0d0d; color: var(--red); border: 1px solid #4a1a1a; }
+  .status-issue { background: #2e1a00; color: #fb923c; border: 1px solid #5a3000; }
+  .btn-cancel-sm {
+    padding: 4px 10px; border: 1px solid var(--red); border-radius: 6px;
+    background: none; color: var(--red); font-weight: 600; font-size: .75rem;
+    cursor: pointer; font-family: inherit; transition: .2s;
+  }
+  .btn-cancel-sm:hover { background: #2e0d0d; }
+
+  .progress-bar { display: flex; align-items: center; gap: 0; margin: 12px 0; }
+  .progress-step { flex: 1; text-align: center; }
+  .progress-dot {
+    width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 4px;
+    display: flex; align-items: center; justify-content: center; font-size: .8rem;
+    border: 2px solid var(--border); background: var(--surface2); color: var(--muted);
+  }
+  .progress-dot.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .progress-dot.active { background: var(--accent); border-color: var(--accent); color: #fff; animation: pulse 1.5s infinite; }
+  .progress-line { height: 2px; flex: 1; background: var(--border); }
+  .progress-line.done { background: var(--green); }
+  .progress-label { font-size: .7rem; color: var(--muted); }
+  .progress-label.active { color: var(--accent); }
+
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.4)} 50%{box-shadow:0 0 0 6px rgba(249,115,22,0)} }
+
+  .order-items-list { font-size: .85rem; color: var(--muted); }
+  .order-item-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a1a; }
+
+  /* ── KITCHEN ── */
+  .kitchen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .kitchen-card {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: var(--radius); padding: 18px; transition: .2s;
+  }
+  .kitchen-card.urgent { border-color: var(--red); }
+  .kitchen-card.cooking-active { border-color: var(--blue); }
+  .kitchen-order-id { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  .kitchen-table { font-size: 1.2rem; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+  .kitchen-items { margin: 10px 0; }
+  .kitchen-item { display: flex; justify-content: space-between; font-size: .88rem; padding: 4px 0; border-bottom: 1px solid #1a1a1a; }
+  .kitchen-item .note { font-size: .75rem; color: var(--yellow); }
+  .kitchen-time { font-size: .75rem; color: var(--muted); margin-top: 8px; }
+  .kitchen-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-cook {
+    flex: 1; padding: 10px; border: none; border-radius: 8px;
+    background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-done {
+    flex: 1; padding: 10px; border: none; border-radius: 8px;
+    background: var(--green); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-issue {
+    padding: 10px 14px; border: 1px solid var(--red); border-radius: 8px;
+    background: none; color: var(--red); font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+
+  /* ── ADMIN TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th { text-align: left; padding: 10px 12px; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid #1a1a1a; vertical-align: middle; }
+  tr:hover td { background: #1f1f1f; }
+  .tbl-icon { font-size: 1.4rem; }
+  .tbl-name { font-weight: 600; }
+  .btn-edit {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: none; color: var(--text); cursor: pointer; font-size: .8rem; font-family: inherit;
+  }
+  .btn-edit:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-delete {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: none; color: var(--muted); cursor: pointer; font-size: .8rem; font-family: inherit;
+  }
+  .btn-delete:hover { border-color: var(--red); color: var(--red); }
+  .toggle-switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background: #333; border-radius: 22px; transition: .3s;
+  }
+  .slider:before {
+    position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: .3s;
+  }
+  input:checked + .slider { background: var(--green); }
+  input:checked + .slider:before { transform: translateX(18px); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; width: 460px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-family: inherit; font-size: .9rem; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check-pill {
+    padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--surface2); cursor: pointer; font-size: .8rem; color: var(--muted);
+    transition: .2s; user-select: none;
+  }
+  .check-pill.checked { background: #1f1007; color: var(--accent); border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions .btn-primary { flex: 1; margin: 0; }
+  .modal-actions .btn-cancel {
+    flex: 1; padding: 11px; border: 1px solid var(--border); border-radius: 10px;
+    background: none; color: var(--muted); cursor: pointer; font-family: inherit;
+  }
+  .modal-actions .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+
+  /* ── STATS ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .stat-label { font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-size: 1.8rem; font-weight: 800; }
+  .stat-value.orange { color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.blue { color: var(--blue); }
+  .bar-chart { margin-top: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .85rem; }
+  .bar-label { width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .5s; }
+  .bar-val { width: 50px; text-align: right; color: var(--muted); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: #1a2e1a; border: 1px solid var(--green); color: var(--green);
+    padding: 12px 20px; border-radius: 10px; font-size: .9rem; font-weight: 600;
+    transform: translateY(20px); opacity: 0; transition: .3s; pointer-events: none;
+  }
+  #toast.show { transform: none; opacity: 1; }
+  #toast.error { background: #2e1a1a; border-color: var(--red); color: var(--red); }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; }
+  .btn-sm-orange {
+    padding: 9px 14px; background: var(--accent); color: #fff; border: none;
+    border-radius: 8px; font-size: .85rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-sm-orange:hover { background: var(--accent2); }
+
+  @media (max-width: 700px) {
+    .layout-2col { grid-template-columns: 1fr; }
+    .menu-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">🍜 Self Restaurant</div>
+    <div class="login-sub">Hệ thống Quản lý Order – Chọn vai trò để đăng nhập</div>
+    <div class="role-grid">
+      <button class="role-btn active" data-role="customer" onclick="selectRole(this)">
+        <span class="icon">👤</span>Khách hàng
+      </button>
+      <button class="role-btn" data-role="kitchen" onclick="selectRole(this)">
+        <span class="icon">👨‍🍳</span>Nhân viên Bếp
+      </button>
+      <button class="role-btn" data-role="admin" onclick="selectRole(this)">
+        <span class="icon">🛡️</span>Quản lý
+      </button>
+    </div>
+    <div class="table-selector show" id="table-selector">
+      <label>🪑 Chọn bàn của bạn</label>
+      <div class="table-grid" id="table-grid"></div>
+    </div>
+    <button class="login-btn" onclick="login()">Đăng nhập →</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <span class="topbar-logo">🍜 Self Restaurant</span>
+    <span class="topbar-role" id="role-label"></span>
+    <div class="topbar-right">
+      <span style="color: var(--muted); font-size: .85rem;" id="topbar-table"></span>
+      <button class="logout-btn" onclick="logout()">Đăng xuất</button>
+    </div>
+  </div>
+  <div class="nav-tabs" id="nav-tabs"></div>
+  <div class="main-content">
+    <div class="page" id="page-menu"></div>
+    <div class="page" id="page-cart"></div>
+    <div class="page" id="page-track"></div>
+    <div class="page" id="page-kitchen"></div>
+    <div class="page" id="page-daily-menu"></div>
+    <div class="page" id="page-manage-menu"></div>
+    <div class="page" id="page-orders"></div>
+    <div class="page" id="page-stats"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════ API CONFIG & DỮ LIỆU ĐỘNG ═══════════════════════════════
+const API_URL = 'http://localhost:3000/api';
+let MENU_DATA = []; 
+let orders = []; 
+let cart = [];
+let currentRole = 'customer';
+let activeTab = '';
+let editingItem = null;
+let selectedTable = 'Bàn 1';
+let kitchenFilterTab = 'all';
+
+function fmt(num) { return num.toLocaleString('vi-VN') + ' ₫'; }
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = isError ? 'show error' : 'show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); editingItem = null; }
+
+(function initTableGrid() {
+  const grid = document.getElementById('table-grid');
+  for (let i = 1; i <= 20; i++) {
+    const btn = document.createElement('div');
+    btn.className = 'table-pill' + (i===1?' active':'');
+    btn.textContent = i;
+    btn.title = `Bàn ${i}`;
+    btn.onclick = () => {
+      document.querySelectorAll('.table-pill').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTable = `Bàn ${i}`;
+    };
+    grid.appendChild(btn);
+  }
+})();
+
+// ═══════════════════════════════ HÀM GỌI DỮ LIỆU MYSQL ═══════════════════════════════
+
+// 1. Lấy dữ liệu Menu và tách Emoji chống vỡ layout
+async function loadMenuFromServer() {
+  try {
+    const response = await fetch(`${API_URL}/menu`);
+    if (!response.ok) throw new Error('Network fail');
+    const rawData = await response.json();
+    
+    MENU_DATA = rawData.map(item => {
+       const str = item.emoji || '🍽️';
+       const chars = Array.from(str);
+       const icon = chars[0]; 
+       const desc = chars.slice(1).join('').trim(); 
+
+       return {
+           ...item,
+           icon: icon,
+           desc: desc,
+           rawEmoji: str 
+       };
+    });
+    
+    if (activeTab === 'menu') renderMenu();
+    if (activeTab === 'daily-menu') renderDailyMenu();
+    if (activeTab === 'manage-menu') renderManageMenu();
+  } catch (error) {
+    showToast('Lỗi: Chưa kết nối được Node.js Server!', true);
+    console.error(error);
+  }
+}
+
+// 2. Lấy dữ liệu Đơn Hàng từ CSDL
+async function loadOrdersFromServer() {
+  try {
+    const response = await fetch(`${API_URL}/orders`);
+    if (!response.ok) return;
+    const rawOrders = await response.json();
+    
+    orders = rawOrders.map(o => ({ ...o, time: new Date(o.time) }));
+    
+    if (activeTab === 'track') renderTrack();
+    if (activeTab === 'kitchen') renderKitchen();
+    if (activeTab === 'orders') renderAdminOrders();
+    if (activeTab === 'stats') renderStats();
+  } catch (error) {
+    console.error("Lỗi lấy đơn hàng: ", error);
+  }
+}
+
+
+// ═══════════════════════════════ AUTH ═══════════════════════════════
+function selectRole(btn) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentRole = btn.dataset.role;
+  document.getElementById('table-selector').classList.toggle('show', currentRole === 'customer');
+}
+
+async function login() {
+  if (currentRole === 'customer' && !selectedTable) { showToast('Vui lòng chọn bàn!', true); return; }
+  document.getElementById('login-screen').style.display = 'none';
+  const app = document.getElementById('app');
+  app.classList.add('show');
+
+  const roleLabels = { kitchen:'👨‍🍳 Nhân viên Bếp', admin:'🛡️ Quản lý' };
+  document.getElementById('role-label').textContent = currentRole === 'customer' ? `👤 Khách hàng` : roleLabels[currentRole];
+
+  if (currentRole === 'customer') {
+    document.getElementById('topbar-table').innerHTML =
+      `<span style="color:var(--accent);font-weight:700">🪑 ${selectedTable}</span>
+       <button class="logout-btn" onclick="openChangeTable()" style="margin-left:4px">Đổi bàn</button>`;
+  } else {
+    document.getElementById('topbar-table').innerHTML = '';
+  }
+
+  // TẢI MENU VÀ ĐƠN HÀNG TỪ MYSQL KHI ĐĂNG NHẬP
+  await loadMenuFromServer();
+  await loadOrdersFromServer(); 
+
+  // Thiết lập tự động quét đơn mới mỗi 5 giây cho màn hình Bếp
+  if (!window.orderInterval) {
+      window.orderInterval = setInterval(loadOrdersFromServer, 5000);
+  }
+
+  if (currentRole === 'customer') buildCustomerUI();
+  else if (currentRole === 'kitchen') buildKitchenUI();
+  else buildAdminUI();
+}
+
+function logout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').classList.remove('show');
+  cart = [];
+}
+
+// ═══════════════════════════════ NAV ═══════════════════════════════
+function buildNav(tabs) {
+  const el = document.getElementById('nav-tabs');
+  el.innerHTML = tabs.map((t,i)=>`<div class="nav-tab${i===0?' active':''}" onclick="switchTab('${t.id}',this)">${t.label}</div>`).join('');
+  switchTab(tabs[0].id, el.querySelector('.nav-tab'));
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('page-'+id)?.classList.add('show');
+  activeTab = id;
+  if (id==='menu') renderMenu();
+  if (id==='cart') renderCart();
+  if (id==='track') renderTrack();
+  if (id==='kitchen') renderKitchen();
+  if (id==='daily-menu') renderDailyMenu();
+  if (id==='manage-menu') renderManageMenu();
+  if (id==='orders') renderAdminOrders();
+  if (id==='stats') renderStats();
+}
+
+// ═══════════════════════════════ CUSTOMER SYSTEM ═══════════════════════════════
+function buildCustomerUI() {
+  buildNav([
+    {id:'menu', label:'🍽️ Thực đơn'},
+    {id:'cart', label:'🛒 Giỏ hàng'},
+    {id:'track', label:'📋 Theo dõi đơn'},
+  ]);
+}
+
+function openChangeTable() {
+  const tableButtons = Array.from({length:20},(_,i)=>`
+    <div class="table-pill${selectedTable===`Bàn ${i+1}`?' active':''}"
+      onclick="document.querySelectorAll('#modal-table-grid .table-pill').forEach(p=>p.classList.remove('active'));this.classList.add('active');this.dataset.table='Bàn ${i+1}'"
+      data-table="Bàn ${i+1}">${i+1}</div>
+  `).join('');
+  showModal(`
+    <div class="modal-title">🪑 Đổi bàn</div>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:14px">Bàn hiện tại: <strong style="color:var(--accent)">${selectedTable}</strong></p>
+    <label style="font-size:.82rem;color:var(--muted);margin-bottom:8px;display:block">Chọn bàn mới</label>
+    <div class="table-grid" id="modal-table-grid">${tableButtons}</div>
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn-primary" onclick="confirmChangeTable()">Xác nhận đổi bàn</button>
+    </div>
+  `);
+}
+
+function confirmChangeTable() {
+  const active = document.querySelector('#modal-table-grid .active');
+  if (!active) { showToast('Vui lòng chọn bàn!', true); return; }
+  selectedTable = active.dataset.table;
+  document.getElementById('topbar-table').innerHTML =
+    `<span style="color:var(--accent);font-weight:700">🪑 ${selectedTable}</span>
+     <button class="logout-btn" onclick="openChangeTable()" style="margin-left:4px">Đổi bàn</button>`;
+  closeModal();
+  showToast(`Đã chuyển sang ${selectedTable}!`);
+  if(activeTab === 'track') renderTrack();
+}
+
+let menuFilter = 'Tất cả', menuSearch = '';
+function renderMenu() {
+  const cats = ['Tất cả', ...new Set(MENU_DATA.map(m=>m.cat))];
+  const filtered = MENU_DATA.filter(m => {
+    const catOk = menuFilter==='Tất cả' || m.cat===menuFilter;
+    const searchOk = m.name.toLowerCase().includes(menuSearch.toLowerCase());
+    return catOk && searchOk;
+  });
+
+  document.getElementById('page-menu').innerHTML = `
+    <div class="section-header">
+      <div class="section-title">Thực đơn hôm nay</div>
+      <button class="btn-sm-orange" onclick="loadMenuFromServer()" style="margin-left:auto">🔄 Tải lại Menu mới</button>
+      <input class="search-bar" placeholder="🔍 Tìm món..." oninput="menuSearch=this.value;renderMenu()" value="${menuSearch}">
+    </div>
+    <div class="cat-row">
+      ${cats.map(c=>`<div class="cat-pill${menuFilter===c?' active':''}" onclick="menuFilter='${c}';renderMenu()">${c}</div>`).join('')}
+    </div>
+    <div class="menu-grid">
+      ${filtered.map(item=>`
+        <div class="menu-card${!item.status?' out-of-stock':''}" onclick="${item.status?`openItemModal('${item.id}')`:''}">
+          ${!item.status?'<div class="out-label">Hết món</div>':''}
+          <div class="menu-img">${item.icon}</div>
+          <div class="menu-body">
+            <div class="menu-name" title="${item.name}">${item.name}</div>
+            <div class="menu-desc" title="${item.desc}">${item.desc}</div>
+            <div class="menu-bottom">
+              <div class="menu-price">${fmt(item.price)}</div>
+              <div class="${item.status?'badge-avail':'badge-out'}">${item.status?'Còn':'Hết'}</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openItemModal(id) {
+  const item = MENU_DATA.find(m=>m.id===id);
+  const opts = ['Ít đường','Không đá','Ít cay','Không hành','Thêm ớt','Ít muối'];
+  showModal(`
+    <div class="modal-title">${item.icon} ${item.name}</div>
+    <div style="font-size:3rem;text-align:center;margin:8px 0">${item.icon}</div>
+    <div style="font-size:0.85rem;color:var(--muted);text-align:center;margin-bottom:12px">${item.desc}</div>
+    <div style="text-align:center;color:var(--accent);font-size:1.4rem;font-weight:800;margin-bottom:16px">${fmt(item.price)}</div>
+    <div class="form-group">
+      <label>Số lượng</label>
+      <input type="number" id="modal-qty" value="1" min="1" max="20" style="width:80px">
+    </div>
+    <div class="form-group">
+      <label>Tùy chỉnh nhanh</label>
+      <div class="checkbox-group" id="modal-opts">
+        ${opts.map(o=>`<div class="check-pill" onclick="this.classList.toggle('checked')">${o}</div>`).join('')}
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Ghi chú thêm (tối đa 100 ký tự)</label>
+      <textarea id="modal-note" maxlength="100" rows="2" placeholder="Ví dụ: không hành, thêm cay..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn-primary" onclick="addToCart('${id}')">Thêm vào giỏ 🛒</button>
+    </div>
+  `);
+}
+
+function addToCart(id) {
+  const item = MENU_DATA.find(m=>m.id===id);
+  const qty = parseInt(document.getElementById('modal-qty').value) || 1;
+  const note = document.getElementById('modal-note').value;
+  const opts = [...document.querySelectorAll('#modal-opts .checked')].map(e=>e.textContent);
+  const fullNote = [...opts, note].filter(Boolean).join(', ');
+
+  const existing = cart.find(c=>c.id===id && c.note===fullNote);
+  if (existing) existing.qty += qty;
+  else cart.push({ id, name:item.name, icon:item.icon, price:item.price, qty, note:fullNote });
+
+  closeModal();
+  showToast(`Đã thêm ${item.name} vào giỏ hàng!`);
+}
+
+function renderCart() {
+  const total = cart.reduce((s,c)=>s+c.price*c.qty,0);
+  const vat = Math.round(total*0.08);
+  const grand = total + vat;
+
+  document.getElementById('page-cart').innerHTML = cart.length===0 ? `
+    <div class="empty-cart">
+      <div class="big">🛒</div>
+      <div style="font-weight:700;font-size:1.1rem;margin-bottom:8px">Giỏ hàng trống</div>
+      <div class="text-muted">Hãy chọn món từ thực đơn</div>
+    </div>
+  ` : `
+    <div class="layout-2col">
+      <div class="card">
+        <div class="card-title">🛒 Giỏ hàng (${cart.length} loại món)</div>
+        <ul class="cart-list">
+          ${cart.map((c,i)=>`
+            <li class="cart-item">
+              <div class="cart-item-icon">${c.icon}</div>
+              <div class="cart-item-info">
+                <div class="cart-item-name">${c.name}</div>
+                ${c.note?`<div class="cart-item-note">📝 ${c.note}</div>`:''}
+              </div>
+              <div class="qty-ctrl">
+                <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
+                <span class="qty-num">${c.qty}</span>
+                <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
+              </div>
+              <div class="cart-item-price">${fmt(c.price*c.qty)}</div>
+              <button class="cart-remove" onclick="cart.splice(${i},1);renderCart()">❌</button>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+      <div class="cart-summary">
+        <div class="modal-title" style="margin-bottom:12px">🧾 Chi tiết thanh toán</div>
+        <div class="summary-row"><span>Tạm tính</span><span>${fmt(total)}</span></div>
+        <div class="summary-row"><span>Thuế VAT (8%)</span><span>${fmt(vat)}</span></div>
+        <div class="summary-row total"><span>Tổng cộng</span><span>${fmt(grand)}</span></div>
+        <button class="btn-primary" onclick="submitOrder()">Gửi Yêu Cầu Order 🚀</button>
+      </div>
+    </div>
+  `;
+}
+
+function changeQty(i, delta) {
+  cart[i].qty += delta;
+  if (cart[i].qty <= 0) cart.splice(i, 1);
+  renderCart();
+}
+
+async function submitOrder() {
+  if(cart.length === 0) return;
+  const total = cart.reduce((s,c)=>s+c.price*c.qty,0) * 1.08; 
+
+  try {
+    const response = await fetch(`${API_URL}/orders/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: selectedTable, items: cart, total: total })
+    });
+    const result = await response.json();
+    
+    if(result.success) {
+      cart = [];
+      showToast('Gửi đơn hàng thành công! Đang chờ bếp xác nhận.');
+      await loadOrdersFromServer(); 
+      switchTab('track', document.querySelector('.nav-tab:nth-child(3)'));
+    }
+  } catch(error) {
+    showToast('Lỗi: Không thể gửi đơn hàng lên CSDL!', true);
+  }
+}
+
+async function cancelOrderCustomer(id) {
+  if(confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?')) {
+    const order = orders.find(o => o.id === id);
+    if(order && order.status === 'pending') {
+      await updateOrderStatus(id, 'canceled');
+    } else {
+      showToast('Đơn hàng đã được chế biến, không thể hủy!', true);
+    }
+  }
+}
+
+function renderTrack() {
+  const myOrders = orders.filter(o => o.table === selectedTable);
+  const statusLbs = { pending:'Chờ duyệt', cooking:'Đang nấu', ready:'Chờ phục vụ', completed:'Đã hoàn thành', canceled:'Đã hủy', issue:'Sự cố' };
+  
+  document.getElementById('page-track').innerHTML = myOrders.length === 0 ? `
+    <div class="empty-cart"><div class="big">📋</div><div>Chưa có đơn hàng nào từ bàn này</div></div>
+  ` : myOrders.slice().reverse().map(o => {
+    let step = 0;
+    if(o.status==='cooking') step=1;
+    if(o.status==='ready') step=2;
+    if(o.status==='completed') step=3;
+    const isError = ['canceled', 'issue'].includes(o.status);
+
+    return `
+      <div class="order-status-card">
+        <div class="order-header">
+          <div class="order-id">Mã đơn: ${o.id}</div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="status-badge status-${o.status}">${statusLbs[o.status]}</div>
+            ${o.status === 'pending' ? `<button class="btn-cancel-sm" onclick="cancelOrderCustomer('${o.id}')">Hủy đơn</button>` : ''}
+          </div>
+        </div>
+        
+        ${!isError ? `
+        <div class="progress-bar">
+          <div class="progress-step"><div class="progress-dot ${step>=0?'done':''} ${step===0?'active':''}">1</div></div>
+          <div class="progress-line ${step>=1?'done':''}"></div>
+          <div class="progress-step"><div class="progress-dot ${step>=1?'done':''} ${step===1?'active':''}">2</div></div>
+          <div class="progress-line ${step>=2?'done':''}"></div>
+          <div class="progress-step"><div class="progress-dot ${step>=2?'done':''} ${step===2?'active':''}">3</div></div>
+          <div class="progress-line ${step>=3?'done':''}"></div>
+          <div class="progress-step"><div class="progress-dot ${step>=3?'done':''}">4</div></div>
+        </div>` : `<p style="color:var(--red); font-size:0.85rem; margin-bottom:12px;">⚠️ Đơn hàng đã dừng xử lý.</p>`}
+
+        <div class="order-items-list">
+          ${o.items.map(i=>`<div class="order-item-row"><span>${i.name} x${i.qty} ${i.note?`(${i.note})`:''}</span><span>${fmt(i.price*i.qty)}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════ KITCHEN SYSTEM ═══════════════════════════════
+function buildKitchenUI() {
+  buildNav([
+    {id:'kitchen', label:'👨‍🍳 Đơn bếp hiện tại'},
+    {id:'daily-menu', label:'📋 Trạng thái món hôm nay'}
+  ]);
+}
+
+function setKitchenFilter(tab) {
+  kitchenFilterTab = tab;
+  renderKitchen();
+}
+
+function renderKitchen() {
+  const validOrders = orders.filter(o => ['pending', 'cooking', 'ready', 'issue'].includes(o.status));
+  const countAll = validOrders.length;
+  const countPending = validOrders.filter(o => o.status === 'pending').length;
+  const countCooking = validOrders.filter(o => o.status === 'cooking').length;
+  const countReady = validOrders.filter(o => o.status === 'ready').length;
+
+  const filteredOrders = validOrders.filter(o => {
+    if (kitchenFilterTab === 'all') return true;
+    return o.status === kitchenFilterTab;
+  });
+
+  document.getElementById('page-kitchen').innerHTML = `
+    <div class="section-header"><div class="section-title">Danh sách chế biến nhà bếp</div></div>
+    <div class="cat-row">
+      <div class="cat-pill ${kitchenFilterTab==='all'?'active':''}" onclick="setKitchenFilter('all')">Tất cả (${countAll})</div>
+      <div class="cat-pill ${kitchenFilterTab==='pending'?'active':''}" onclick="setKitchenFilter('pending')">Chờ xử lý (${countPending})</div>
+      <div class="cat-pill ${kitchenFilterTab==='cooking'?'active':''}" onclick="setKitchenFilter('cooking')">Đang chế biến (${countCooking})</div>
+      <div class="cat-pill ${kitchenFilterTab==='ready'?'active':''}" onclick="setKitchenFilter('ready')">Đã xong (${countReady})</div>
+    </div>
+    <div class="kitchen-grid">
+      ${filteredOrders.length === 0 ? '<p style="color:var(--muted);font-size:.85rem">Không có đơn hàng nào ở trạng thái này.</p>' : filteredOrders.map(o => {
+        const timeStr = o.time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        return `
+          <div class="kitchen-card ${o.status==='pending'?'urgent':''} ${o.status==='cooking'?'cooking-active':''}">
+            <div class="kitchen-order-id">Mã: ${o.id} - Lúc ${timeStr}</div>
+            <div class="kitchen-table">${o.table}</div>
+            <div class="kitchen-items">
+              ${o.items.map(i=>`<div class="kitchen-item"><span>${i.name} <strong>x${i.qty}</strong></span> ${i.note?`<span class="note">⚠️ ${i.note}</span>`:''}</div>`).join('')}
+            </div>
+            <div class="kitchen-time">Trạng thái: <strong style="color:var(--accent)">${o.status.toUpperCase()}</strong></div>
+            <div class="kitchen-actions">
+              ${o.status==='pending'? `<button class="btn-cook" onclick="updateOrderStatus('${o.id}','cooking')">Nhận nấu</button>`:''}
+              ${o.status==='cooking'? `<button class="btn-done" onclick="updateOrderStatus('${o.id}','ready')">Hoàn thành</button>`:''}
+              ${['pending','cooking'].includes(o.status)? `<button class="btn-issue" onclick="updateOrderStatus('${o.id}','issue')">Báo sự cố</button>`:''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function updateOrderStatus(id, nextStatus) {
+  try {
+    await fetch(`${API_URL}/orders/update-status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id, status: nextStatus })
+    });
+    showToast(`Đã cập nhật trạng thái đơn ${id}!`);
+    await loadOrdersFromServer(); 
+  } catch (error) {
+    showToast('Lỗi cập nhật trạng thái đơn!', true);
+  }
+}
+
+function renderDailyMenu() {
+  document.getElementById('page-daily-menu').innerHTML = `
+    <div class="section-header"><div class="section-title">Bật / Tắt món phục vụ hôm nay</div></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Món ăn</th><th>Danh mục</th><th>Giá bán</th><th>Trạng thái hoạt động</th></tr>
+          </thead>
+          <tbody>
+            ${MENU_DATA.map(m=>`
+              <tr>
+                <td><span class="tbl-icon">${m.icon}</span> <span class="tbl-name">${m.name}</span></td>
+                <td>${m.cat}</td>
+                <td>${fmt(m.price)}</td>
+                <td>
+                  <label class="toggle-switch">
+                    <input type="checkbox" ${m.status?'checked':''} onchange="toggleMenuStatus('${m.id}', this.checked)">
+                    <span class="slider"></span>
+                  </label>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+async function toggleMenuStatus(id, checked) {
+  try {
+    const response = await fetch(`${API_URL}/menu/toggle/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: checked })
+    });
+    const result = await response.json();
+    if(result.success) {
+      showToast(`Đã đồng bộ trạng thái lên CSDL.`);
+      await loadMenuFromServer();
+    }
+  } catch (error) {
+    showToast('Lỗi cập nhật trạng thái món!', true);
+  }
+}
+
+// ═══════════════════════════════ ADMIN SYSTEM ═══════════════════════════════
+function buildAdminUI() {
+  buildNav([
+    {id:'orders', label:'📋 Quản lý hóa đơn'},
+    {id:'manage-menu', label:'🍔 Thiết lập thực đơn'},
+    {id:'stats', label:'📊 Thống kê báo cáo'}
+  ]);
+}
+
+function renderAdminOrders() {
+  document.getElementById('page-orders').innerHTML = `
+    <div class="section-header"><div class="section-title">Hệ thống hóa đơn nhà hàng</div></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Mã đơn</th><th>Vị trí</th><th>Danh sách món</th><th>Thành tiền</th><th>Hành động trạng thái</th></tr>
+          </thead>
+          <tbody>
+            ${orders.map(o => {
+              const total = o.items.reduce((s,i)=>s+i.price*i.qty,0);
+              return `
+                <tr>
+                  <td><strong>${o.id}</strong></td>
+                  <td><span style="color:var(--accent); font-weight:700">${o.table}</span></td>
+                  <td>${o.items.map(i=>`${i.name} (x${i.qty})`).join(', ')}</td>
+                  <td style="color:var(--green); font-weight:700">${fmt(total)}</td>
+                  <td>
+                    <select onchange="updateOrderStatus('${o.id}', this.value)" style="width:140px; padding:4px; border-radius:6px;">
+                      <option value="pending" ${o.status==='pending'?'selected':''}>Chờ duyệt</option>
+                      <option value="cooking" ${o.status==='cooking'?'selected':''}>Đang nấu</option>
+                      <option value="ready" ${o.status==='ready'?'selected':''}>Ra món</option>
+                      <option value="completed" ${o.status==='completed'?'selected':''}>Hoàn thành</option>
+                      <option value="canceled" ${o.status==='canceled'?'selected':''}>Hủy đơn</option>
+                    </select>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderManageMenu() {
+  document.getElementById('page-manage-menu').innerHTML = `
+    <div class="section-header">
+      <div class="section-title">Cài đặt danh mục món ăn</div>
+      <button class="btn-sm-orange" onclick="openMenuForm()">+ Thêm món mới</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Món</th><th>Phân loại</th><th>Giá tiền</th><th>Xử lý</th></tr>
+          </thead>
+          <tbody>
+            ${MENU_DATA.map(m=>`
+              <tr>
+                <td style="${!m.status?'opacity:0.5':''}"><span class="tbl-icon">${m.icon}</span> <span class="tbl-name">${m.name}</span> ${!m.status?'<span style="color:var(--red);font-size:0.7rem">(Đã ẩn)</span>':''}</td>
+                <td>${m.cat}</td>
+                <td>${fmt(m.price)}</td>
+                <td>
+                  <button class="btn-edit" onclick="openMenuForm('${m.id}')">Sửa</button>
+                  <button class="btn-delete" onclick="deleteMenuItem('${m.id}')">Xóa/Ẩn</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openMenuForm(id = null) {
+  const isEdit = id !== null;
+  const item = isEdit ? MENU_DATA.find(m => m.id === id) : { name:'', cat:'Món chính', price:0, rawEmoji:'🍔 Mô tả ngắn gọn...' };
+  editingItem = id;
+
+  showModal(`
+    <div class="modal-title">${isEdit?'📝 Cập nhật món ăn':'🍔 Thêm món mới vào thực đơn'}</div>
+    <div class="form-group">
+      <label>Tên món</label>
+      <input type="text" id="form-name" value="${item.name}" placeholder="Nhập tên món ăn...">
+    </div>
+    <div class="form-group">
+      <label>Biểu tượng (Icon) & Mô tả</label>
+      <input type="text" id="form-emoji" value="${item.rawEmoji}" placeholder="VD: 🍔 Mô tả ngắn gọn...">
+    </div>
+    <div class="form-group">
+      <label>Danh mục</label>
+      <select id="form-cat">
+        <option value="Món chính" ${item.cat==='Món chính'?'selected':''}>Món chính</option>
+        <option value="Khai vị" ${item.cat==='Khai vị'?'selected':''}>Khai vị</option>
+        <option value="Canh" ${item.cat==='Canh'?'selected':''}>Canh</option>
+        <option value="Đồ uống" ${item.cat==='Đồ uống'?'selected':''}>Đồ uống</option>
+        <option value="Tráng miệng" ${item.cat==='Tráng miệng'?'selected':''}>Tráng miệng</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Giá tiền (VND)</label>
+      <input type="number" id="form-price" value="${item.price}">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Hủy bỏ</button>
+      <button class="btn-primary" onclick="saveMenuItem()">Lưu </button>
+    </div>
+  `);
+}
+
+async function saveMenuItem() {
+  const name = document.getElementById('form-name').value;
+  const emoji = document.getElementById('form-emoji').value;
+  const cat = document.getElementById('form-cat').value;
+  const price = parseInt(document.getElementById('form-price').value) || 0;
+
+  if(!name) { showToast('Vui lòng nhập tên món!', true); return; }
+
+  const payload = { id: editingItem, name, emoji, cat, price };
+
+  try {
+    const response = await fetch(`${API_URL}/menu/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    
+    if(result.success) {
+      showToast(result.message);
+      closeModal();
+      await loadMenuFromServer(); 
+    }
+  } catch (error) {
+    showToast('Lỗi ghi dữ liệu vào MySQL!', true);
+  }
+}
+
+async function deleteMenuItem(id) {
+  const item = MENU_DATA.find(m => m.id === id);
+  if(!item) return;
+
+  if(confirm(`Bạn có chắc chắn muốn xử lý xóa món ${item.name}?`)) {
+    try {
+      const response = await fetch(`${API_URL}/menu/delete/${id}`, { method: 'DELETE' });
+      const result = await response.json();
+      
+      showToast(result.message, !result.message.includes('THÀNH CÔNG'));
+      await loadMenuFromServer();
+    } catch (error) {
+      showToast('Lỗi thực thi lệnh xóa trên CSDL!', true);
+    }
+  }
+}
+
+function exportReport() { showToast("📥 Đã tải báo cáo (Test UI)!"); }
+
+function renderStats() {
+  const completedOrders = orders.filter(o => o.status === 'completed');
+  const revenue = completedOrders.reduce((s, o) => s + o.items.reduce((si,i)=>si+i.price*i.qty, 0), 0);
+  
+  const counter = {};
+  completedOrders.forEach(o => o.items.forEach(i => counter[i.name] = (counter[i.name]||0) + i.qty));
+  const sortedItems = Object.entries(counter).sort((a,b)=>b[1]-a[1]);
+  const maxSales = sortedItems[0] ? sortedItems[0][1] : 1;
+
+  document.getElementById('page-stats').innerHTML = `
+    <div class="section-header">
+      <div class="section-title">Báo cáo doanh số bán hàng</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Tổng doanh thu</div><div class="stat-value green">${fmt(revenue)}</div></div>
+      <div class="stat-card"><div class="stat-label">Đơn hoàn thành</div><div class="stat-value orange">${completedOrders.length} Đơn</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔥 Biểu đồ các món bán chạy nhất</div>
+      <div class="bar-chart">
+        ${sortedItems.length === 0 ? '<p class="text-muted">Chưa có dữ liệu từ đơn hoàn thành.</p>' : 
+          sortedItems.map(([name, val]) => {
+            const pct = (val / maxSales) * 100;
+            return `<div class="bar-row"><div class="bar-label">${name}</div><div class="bar-track"><div class="bar-fill" style="width: ${pct}%"></div></div><div class="bar-val">${val} suất</div></div>`;
+          }).join('')}
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
